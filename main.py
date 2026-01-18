@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import random
+import time
 from pathlib import Path
 
 from openai import OpenAI
@@ -156,7 +157,11 @@ def generate_zundamon_response(client, model: str, question: str) -> str:
         model=model, max_tokens=500, messages=[{"role": "user", "content": prompt}]
     )
 
-    return response.choices[0].message.content.strip()
+    content = response.choices[0].message.content
+    if content is None or content.strip() == "":
+        raise ValueError("APIから空のレスポンスが返されました")
+
+    return content.strip()
 
 
 def generate_dataset(model: str, num_samples: int = 100):
@@ -183,20 +188,26 @@ def generate_dataset(model: str, num_samples: int = 100):
     # 各質問に対してずんだもん回答を生成
     print("💬 ずんだもん回答を生成中...")
     for question in tqdm(all_questions, desc="回答生成"):
-        try:
-            response = generate_zundamon_response(client, model, question)
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                response = generate_zundamon_response(client, model, question)
 
-            dataset.append(
-                {
-                    "messages": [
-                        {"role": "user", "content": question},
-                        {"role": "assistant", "content": response},
-                    ]
-                }
-            )
-        except Exception as e:
-            print(f"⚠️ エラー: {e}")
-            continue
+                dataset.append(
+                    {
+                        "messages": [
+                            {"role": "user", "content": question},
+                            {"role": "assistant", "content": response},
+                        ]
+                    }
+                )
+                break  # 成功したらループを抜ける
+            except Exception as e:
+                if attempt < max_retries - 1:
+                    print(f"\n⚠️ リトライ中 ({attempt + 1}/{max_retries}): {e}")
+                    time.sleep(2)  # 少し待機してリトライ
+                else:
+                    print(f"\n❌ スキップ: {question[:30]}... - {e}")
 
     return dataset
 
