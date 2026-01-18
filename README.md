@@ -71,14 +71,9 @@ huggingface-cli upload <your-username>/zundamon-instruct-dataset ./zundamon_data
 
 | オプション | 短縮形 | デフォルト値 | 説明 |
 |-----------|--------|-------------|------|
-| `--model` | `-m` | `anthropic/claude-sonnet-4` | OpenRouter形式のモデル名 |
+| `--model` | `-m` | `anthropic/claude-sonnet-4` | OpenRouterのモデル名 |
 | `--samples` | `-n` | `500` | 生成するサンプル数 |
 | `--output` | `-o` | `./zundamon_dataset` | 出力ディレクトリ |
-
-利用可能なモデル例：
-- `anthropic/claude-sonnet-4` - Claude Sonnet 4
-- `anthropic/claude-3-haiku` - Claude 3 Haiku（高速・低コスト）
-- `openai/gpt-4o-mini` - GPT-4o mini（低コスト）
 
 ## ライセンス
 
