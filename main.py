@@ -3,6 +3,7 @@
 質問生成 → ずんだもん風回答生成 → HuggingFace Dataset形式で保存
 """
 
+import argparse
 import json
 import os
 import random
@@ -11,10 +12,44 @@ from pathlib import Path
 from openai import OpenAI
 from tqdm import tqdm
 
-# ========== 設定 ==========
-NUM_SAMPLES = 500  # 生成するサンプル数
-OUTPUT_DIR = Path("./zundamon_dataset")
-MODEL = "anthropic/claude-sonnet-4"  # OpenRouter形式のモデル名
+# ========== デフォルト設定 ==========
+DEFAULT_NUM_SAMPLES = 500
+DEFAULT_OUTPUT_DIR = "./zundamon_dataset"
+DEFAULT_MODEL = "anthropic/claude-sonnet-4"
+
+
+def parse_args():
+    """コマンドライン引数をパース"""
+    parser = argparse.ArgumentParser(
+        description="ずんだもん風データセット自動生成ツール",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+使用例:
+  python main.py                        # デフォルト設定で実行
+  python main.py -n 100                 # 100件のサンプルを生成
+  python main.py -m openai/gpt-4o       # モデルを変更
+  python main.py -o ./output            # 出力ディレクトリを変更
+        """,
+    )
+    parser.add_argument(
+        "-m", "--model",
+        type=str,
+        default=DEFAULT_MODEL,
+        help=f"OpenRouter形式のモデル名 (デフォルト: {DEFAULT_MODEL})",
+    )
+    parser.add_argument(
+        "-n", "--samples",
+        type=int,
+        default=DEFAULT_NUM_SAMPLES,
+        help=f"生成するサンプル数 (デフォルト: {DEFAULT_NUM_SAMPLES})",
+    )
+    parser.add_argument(
+        "-o", "--output",
+        type=str,
+        default=DEFAULT_OUTPUT_DIR,
+        help=f"出力ディレクトリ (デフォルト: {DEFAULT_OUTPUT_DIR})",
+    )
+    return parser.parse_args()
 
 # ========== ずんだもんのキャラ設定 ==========
 ZUNDAMON_PERSONA = """あなたは「ずんだもん」というキャラクターです。
@@ -68,7 +103,7 @@ def create_client():
     )
 
 
-def generate_questions(client, num_questions: int = 10) -> list[str]:
+def generate_questions(client, model: str, num_questions: int = 10) -> list[str]:
     """多様な質問を自動生成"""
 
     # ランダムにカテゴリを選択
@@ -91,7 +126,7 @@ def generate_questions(client, num_questions: int = 10) -> list[str]:
 出力:"""
 
     response = client.chat.completions.create(
-        model=MODEL, max_tokens=1000, messages=[{"role": "user", "content": prompt}]
+        model=model, max_tokens=1000, messages=[{"role": "user", "content": prompt}]
     )
 
     # レスポンスをパースして質問リストに
@@ -104,7 +139,7 @@ def generate_questions(client, num_questions: int = 10) -> list[str]:
     return questions[:num_questions]
 
 
-def generate_zundamon_response(client, question: str) -> str:
+def generate_zundamon_response(client, model: str, question: str) -> str:
     """質問に対するずんだもん風の回答を生成"""
 
     prompt = f"""{ZUNDAMON_PERSONA}
@@ -118,13 +153,13 @@ def generate_zundamon_response(client, question: str) -> str:
 ずんだもんの回答:"""
 
     response = client.chat.completions.create(
-        model=MODEL, max_tokens=500, messages=[{"role": "user", "content": prompt}]
+        model=model, max_tokens=500, messages=[{"role": "user", "content": prompt}]
     )
 
     return response.choices[0].message.content.strip()
 
 
-def generate_dataset(num_samples: int = 100):
+def generate_dataset(model: str, num_samples: int = 100):
     """データセット全体を生成"""
 
     client = create_client()
@@ -138,8 +173,8 @@ def generate_dataset(num_samples: int = 100):
     num_batches = (num_samples + batch_size - 1) // batch_size
 
     print("📝 質問を生成中...")
-    for i in tqdm(range(num_batches), desc="質問生成"):
-        questions = generate_questions(client, batch_size)
+    for _ in tqdm(range(num_batches), desc="質問生成"):
+        questions = generate_questions(client, model, batch_size)
         all_questions.extend(questions)
 
     all_questions = all_questions[:num_samples]
@@ -149,7 +184,7 @@ def generate_dataset(num_samples: int = 100):
     print("💬 ずんだもん回答を生成中...")
     for question in tqdm(all_questions, desc="回答生成"):
         try:
-            response = generate_zundamon_response(client, question)
+            response = generate_zundamon_response(client, model, question)
 
             dataset.append(
                 {
@@ -204,16 +239,22 @@ def save_dataset(dataset: list, output_dir: Path):
 
 
 def main():
+    args = parse_args()
+
     print("=" * 60)
     print("🟢 ずんだもんデータセット自動生成ツール 🟢")
     print("=" * 60)
+    print(f"  モデル: {args.model}")
+    print(f"  サンプル数: {args.samples}")
+    print(f"  出力先: {args.output}")
     print()
 
     # データセット生成
-    dataset = generate_dataset(NUM_SAMPLES)
+    dataset = generate_dataset(args.model, args.samples)
 
     # 保存
-    save_dataset(dataset, OUTPUT_DIR)
+    output_dir = Path(args.output)
+    save_dataset(dataset, output_dir)
 
     # サマリー表示
     print("\n" + "=" * 60)
