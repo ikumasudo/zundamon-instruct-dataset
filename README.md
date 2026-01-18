@@ -1,12 +1,12 @@
 # Zundamon Instruct Dataset Generator
 
-Anthropic APIを使用して、ずんだもん風のInstruct形式データセットを自動生成するツールです。
+OpenRouter APIを使用して、ずんだもん風のInstruct形式データセットを自動生成するツールです。
 
 ## 必要な環境
 
 - Python 3.13+
 - uv (パッケージマネージャー)
-- Anthropic APIキー
+- OpenRouter APIキー
 
 ## セットアップ
 
@@ -15,7 +15,7 @@ Anthropic APIを使用して、ずんだもん風のInstruct形式データセ�
 uv sync
 
 # 環境変数の設定
-export ANTHROPIC_API_KEY="your-api-key-here"
+export OPENROUTER_API_KEY="your-api-key-here"
 ```
 
 ## 使い方
@@ -58,8 +58,13 @@ huggingface-cli upload <your-username>/zundamon-instruct-dataset ./zundamon_data
 
 ```python
 NUM_SAMPLES = 500  # 生成するサンプル数
-MODEL = "claude-sonnet-4-20250514"  # 使用するモデル
+MODEL = "anthropic/claude-sonnet-4"  # OpenRouter形式のモデル名
 ```
+
+利用可能なモデル例：
+- `anthropic/claude-sonnet-4` - Claude Sonnet 4
+- `anthropic/claude-3-haiku` - Claude 3 Haiku（高速・低コスト）
+- `openai/gpt-4o-mini` - GPT-4o mini（低コスト）
 
 ## ライセンス
 

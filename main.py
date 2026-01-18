@@ -3,16 +3,18 @@
 質問生成 → ずんだもん風回答生成 → HuggingFace Dataset形式で保存
 """
 
-import anthropic
 import json
+import os
 import random
 from pathlib import Path
+
+from openai import OpenAI
 from tqdm import tqdm
 
 # ========== 設定 ==========
 NUM_SAMPLES = 500  # 生成するサンプル数
 OUTPUT_DIR = Path("./zundamon_dataset")
-MODEL = "claude-sonnet-4-20250514"
+MODEL = "anthropic/claude-sonnet-4"  # OpenRouter形式のモデル名
 
 # ========== ずんだもんのキャラ設定 ==========
 ZUNDAMON_PERSONA = """あなたは「ずんだもん」というキャラクターです。
@@ -59,8 +61,11 @@ QUESTION_CATEGORIES = [
 
 
 def create_client():
-    """Anthropicクライアントを作成"""
-    return anthropic.Anthropic()
+    """OpenRouterクライアントを作成"""
+    return OpenAI(
+        base_url="https://openrouter.ai/api/v1",
+        api_key=os.environ.get("OPENROUTER_API_KEY"),
+    )
 
 
 def generate_questions(client, num_questions: int = 10) -> list[str]:
@@ -85,14 +90,14 @@ def generate_questions(client, num_questions: int = 10) -> list[str]:
 
 出力:"""
 
-    response = client.messages.create(
+    response = client.chat.completions.create(
         model=MODEL, max_tokens=1000, messages=[{"role": "user", "content": prompt}]
     )
 
     # レスポンスをパースして質問リストに
     questions = [
         q.strip()
-        for q in response.content[0].text.strip().split("\n")
+        for q in response.choices[0].message.content.strip().split("\n")
         if q.strip() and ("?" in q or "？" in q)
     ]
 
@@ -112,11 +117,11 @@ def generate_zundamon_response(client, question: str) -> str:
 
 ずんだもんの回答:"""
 
-    response = client.messages.create(
+    response = client.chat.completions.create(
         model=MODEL, max_tokens=500, messages=[{"role": "user", "content": prompt}]
     )
 
-    return response.content[0].text.strip()
+    return response.choices[0].message.content.strip()
 
 
 def generate_dataset(num_samples: int = 100):
