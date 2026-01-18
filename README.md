@@ -21,11 +21,26 @@ export OPENROUTER_API_KEY="your-api-key-here"
 ## 使い方
 
 ```bash
-# データセット生成を実行
+# デフォルト設定で実行
 uv run python main.py
+
+# サンプル数を指定
+uv run python main.py -n 100
+
+# モデルを指定
+uv run python main.py -m openai/gpt-4o
+
+# 出力ディレクトリを指定
+uv run python main.py -o ./output
+
+# 複数オプションを組み合わせ
+uv run python main.py -n 200 -m anthropic/claude-sonnet-4 -o ./my_dataset
+
+# ヘルプを表示
+uv run python main.py --help
 ```
 
-実行すると、`./zundamon_dataset/` ディレクトリに以下のファイルが生成されます：
+実行すると、指定した出力ディレクトリ（デフォルト: `./zundamon_dataset/`）に以下のファイルが生成されます：
 
 - `zundamon_dataset.json` - JSON形式
 - `zundamon_dataset.jsonl` - JSONL形式（HuggingFace向け）
@@ -52,14 +67,13 @@ huggingface-cli login
 huggingface-cli upload <your-username>/zundamon-instruct-dataset ./zundamon_dataset --repo-type dataset
 ```
 
-## 設定のカスタマイズ
+## CLIオプション
 
-`main.py` の設定値を変更することで、生成するサンプル数やモデルを調整できます：
-
-```python
-NUM_SAMPLES = 500  # 生成するサンプル数
-MODEL = "anthropic/claude-sonnet-4"  # OpenRouter形式のモデル名
-```
+| オプション | 短縮形 | デフォルト値 | 説明 |
+|-----------|--------|-------------|------|
+| `--model` | `-m` | `anthropic/claude-sonnet-4` | OpenRouter形式のモデル名 |
+| `--samples` | `-n` | `500` | 生成するサンプル数 |
+| `--output` | `-o` | `./zundamon_dataset` | 出力ディレクトリ |
 
 利用可能なモデル例：
 - `anthropic/claude-sonnet-4` - Claude Sonnet 4
