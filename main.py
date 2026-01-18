@@ -202,40 +202,18 @@ def generate_dataset(model: str, num_samples: int = 100):
 
 
 def save_dataset(dataset: list, output_dir: Path):
-    """データセットを保存"""
+    """データセットを保存（JSONL形式のみ）"""
 
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # JSON形式で保存
-    json_path = output_dir / "zundamon_dataset.json"
-    with open(json_path, "w", encoding="utf-8") as f:
-        json.dump(dataset, f, ensure_ascii=False, indent=2)
-
-    # JSONL形式でも保存（HuggingFace向け）
+    # JSONL形式で保存（HuggingFace向け）
     jsonl_path = output_dir / "zundamon_dataset.jsonl"
     with open(jsonl_path, "w", encoding="utf-8") as f:
         for item in dataset:
             f.write(json.dumps(item, ensure_ascii=False) + "\n")
 
-    # サンプル表示用
-    sample_path = output_dir / "samples.txt"
-    with open(sample_path, "w", encoding="utf-8") as f:
-        f.write("=" * 60 + "\n")
-        f.write("ずんだもんデータセット サンプル\n")
-        f.write("=" * 60 + "\n\n")
-
-        for i, item in enumerate(dataset[:10], 1):
-            user_msg = item["messages"][0]["content"]
-            assistant_msg = item["messages"][1]["content"]
-            f.write(f"【サンプル {i}】\n")
-            f.write(f"User: {user_msg}\n")
-            f.write(f"ずんだもん: {assistant_msg}\n")
-            f.write("-" * 40 + "\n\n")
-
     print(f"\n✅ データセットを保存したのだ！")
-    print(f"   📁 JSON: {json_path}")
     print(f"   📁 JSONL: {jsonl_path}")
-    print(f"   📁 サンプル: {sample_path}")
 
 
 def main():
